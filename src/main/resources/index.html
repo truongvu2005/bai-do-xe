@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Parking Node - 23CNTT3</title>
+    <style>
+        /* CSS GIAO DIỆN DARK MODE / COMMAND CENTER */
+        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@400;600;800&display=swap');
+
+        :root {
+            --bg-dark: #0f172a;
+            --panel-bg: rgba(30, 41, 59, 0.8);
+            --border-color: #334155;
+            --accent-cyan: #06b6d4;
+            --accent-blue: #3b82f6;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --terminal-bg: #020617;
+            --success-color: #10b981;
+            --danger-color: #ef4444;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(6, 182, 212, 0.15), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(59, 130, 246, 0.15), transparent 25%);
+            color: var(--text-main);
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .dashboard {
+            width: 95%;
+            max-width: 1000px;
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(12px);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            border-bottom: 1px solid var(--border-color);
+            padding: 25px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(90deg, rgba(6, 182, 212, 0.1) 0%, transparent 100%);
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: -webkit-linear-gradient(0deg, var(--accent-cyan), var(--accent-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--success-color);
+            background: rgba(16, 185, 129, 0.1);
+            padding: 6px 12px;
+            border-radius: 20px;
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .pulse {
+            width: 8px;
+            height: 8px;
+            background-color: var(--success-color);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--success-color);
+            animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+        }
+
+        @keyframes ping {
+            75%, 100% { transform: scale(2); opacity: 0; }
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            min-height: 400px;
+        }
+
+        @media (max-width: 768px) {
+            .main-grid { grid-template-columns: 1fr; }
+        }
+
+        .control-panel {
+            padding: 30px;
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 16px;
+            background: var(--bg-dark);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            font-size: 20px;
+            font-family: 'Fira Code', monospace;
+            color: var(--text-main);
+            box-sizing: border-box;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            text-align: center;
+            letter-spacing: 2px;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.2);
+        }
+
+        button {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, var(--accent-cyan) 0%, var(--accent-blue) 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+        }
+
+        button:active { transform: translateY(1px); }
+        button:disabled { 
+            background: var(--border-color);
+            color: var(--text-muted);
+            box-shadow: none;
+            cursor: not-allowed; 
+            transform: none;
+        }
+
+        /* KHU VỰC TERMINAL (LỊCH SỬ) */
+        .terminal-panel {
+            background: var(--terminal-bg);
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .terminal-header {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 10px 20px;
+            font-size: 12px;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border-color);
+            font-family: 'Fira Code', monospace;
+            display: flex;
+            gap: 10px;
+        }
+
+        .terminal-header span {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        .dot-r { background: #ff5f56; }
+        .dot-y { background: #ffbd2e; }
+        .dot-g { background: #27c93f; }
+
+        .log-list {
+            list-style: none;
+            padding: 20px;
+            margin: 0;
+            height: 100%;
+            max-height: 350px;
+            overflow-y: auto;
+            font-family: 'Fira Code', monospace;
+        }
+
+        /* Tùy chỉnh thanh cuộn cho Terminal */
+        .log-list::-webkit-scrollbar { width: 8px; }
+        .log-list::-webkit-scrollbar-track { background: transparent; }
+        .log-list::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
+
+        .log-item {
+            padding: 8px 0;
+            font-size: 14px;
+            color: var(--text-main);
+            border-bottom: 1px dashed rgba(255,255,255,0.1);
+            animation: slideIn 0.3s ease-out;
+            line-height: 1.5;
+        }
+
+        .log-item::before {
+            content: "root@p2p-node:~#";
+            color: var(--accent-cyan);
+            margin-right: 10px;
+            opacity: 0.7;
+        }
+
+        .log-p2p { color: var(--accent-blue); }
+        .log-p2p::before { content: "sync@p2p-node:~#"; color: var(--accent-blue); }
+        
+        .log-error { color: var(--danger-color); }
+        .log-error::before { content: "sys@error:~#"; color: var(--danger-color); }
+
+        .empty-log {
+            color: var(--text-muted);
+            text-align: center;
+            font-style: italic;
+            border: none;
+            margin-top: 50px;
+        }
+        .empty-log::before { content: ""; }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard">
+        <div class="header">
+            <div>
+                <h1>P2P PARKING NODE</h1>
+                <div style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">Nhóm 23CNTT3 | Decentralized Architecture</div>
+            </div>
+            <div class="status-badge">
+                <div class="pulse"></div>
+                SYSTEM ONLINE
+            </div>
+        </div>
+
+        <div class="main-grid">
+            <div class="control-panel">
+                <form id="carForm">
+                    <div class="input-group">
+                        <label for="bienSo">Biển số nhận diện</label>
+                        <div class="input-wrapper">
+                            <input type="text" id="bienSo" placeholder="43A-12345" required autocomplete="off">
+                        </div>
+                    </div>
+                    <button type="submit" id="submitBtn">MỞ BARIE / GHI NHẬN</button>
+                </form>
+            </div>
+
+            <div class="terminal-panel">
+                <div class="terminal-header">
+                    <span class="dot-r"></span>
+                    <span class="dot-y"></span>
+                    <span class="dot-g"></span>
+                    <div style="margin-left: 15px;">bash - live_sync_monitor</div>
+                </div>
+                <ul class="log-list" id="logList">
+                    <li class="log-item empty-log">Đang khởi tạo kết nối P2P...</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('carForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const inputBienSo = document.getElementById('bienSo');
+        const logList = document.getElementById('logList');
+
+        // ======================================================
+        // 1. THUẬT TOÁN AUTO FAILOVER + ROUND-ROBIN
+        // ======================================================
+        const danhSachCong = [
+            "http://localhost:8080" // Đang test ở Local
+            // Khi báo cáo mở comment các link dưới:
+            // "https://server-gate.onrender.com",
+            // "https://gate-server-2.onrender.com",
+            // "https://gate-server-4.onrender.com"
+        ];
+        
+        let luotTiepTheo = 0; 
+
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault(); 
+            
+            const bienSo = inputBienSo.value.trim().toUpperCase();
+            if(!bienSo) return;
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = 'Executing...';
+
+            let daGuiThanhCong = false;
+            let soLanThu = 0;
+            const tongSoCong = danhSachCong.length;
+
+            while (!daGuiThanhCong && soLanThu < tongSoCong) {
+                const congDuocChon = danhSachCong[luotTiepTheo];
+                luotTiepTheo = (luotTiepTheo + 1) % tongSoCong;
+                soLanThu++;
+
+                try {
+                    const apiUrl = congDuocChon + '/api/nhan-xe?bienSo=' + encodeURIComponent(bienSo);
+                    const response = await fetch(apiUrl, { method: 'POST' });
+
+                    if (response.ok) {
+                        daGuiThanhCong = true;
+                        inputBienSo.value = ''; 
+                    }
+                } catch (error) {
+                    console.warn(`Node ${congDuocChon} Offline. Routing to next node...`);
+                }
+            }
+
+            if (!daGuiThanhCong) {
+                const li = document.createElement('li');
+                li.className = 'log-item log-error';
+                li.innerHTML = `CRITICAL: All nodes offline. Sync failed!`;
+                logList.insertBefore(li, logList.firstChild);
+            }
+
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = 'MỞ BARIE / GHI NHẬN';
+            inputBienSo.focus();
+            
+            if (daGuiThanhCong) {
+                fetchLichSu(); 
+            }
+        });
+
+        // ======================================================
+        // 2. TỰ ĐỘNG ĐỒNG BỘ MÀN HÌNH (POLLING) - ĐÃ FIX LỖI LINK
+        // ======================================================
+        async function fetchLichSu() {
+            try {
+                // Đã sửa lại để gọi đúng vào Server Backend thay vì Live Server
+                const apiUrlLichSu = danhSachCong[0] + '/api/lich-su';
+                const response = await fetch(apiUrlLichSu);
+                const textData = await response.text();
+                
+                logList.innerHTML = ''; 
+                if(textData.trim() === '') {
+                    logList.innerHTML = '<li class="log-item empty-log">Waiting for data stream...</li>';
+                    return;
+                }
+
+                const logs = textData.split(',');
+                
+                logs.forEach(msg => {
+                    if(msg.trim() !== '') {
+                        const li = document.createElement('li');
+                        
+                        // Phân loại CSS màu sắc cho Terminal
+                        if(msg.includes('[P2P]')) {
+                             li.className = 'log-item log-p2p';
+                        } else {
+                             li.className = 'log-item';
+                        }
+                        
+                        li.innerHTML = msg;
+                        logList.appendChild(li);
+                    }
+                });
+            } catch (error) {
+                // Im lặng khi lỗi mạng
+            }
+        }
+
+        setInterval(fetchLichSu, 1500);
+        fetchLichSu();
+    </script>
+</body>
+</html>
